@@ -1,0 +1,48 @@
+name: Publish ziwei-doushu
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/ziwei-doushu.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: F9904/ziwei-doushu
+          path: site
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+        env:
+          GITHUB_PAGES: true
+          NEXT_PUBLIC_SITE_URL: https://f9904.github.io/ziwei-doushu
+          NEXT_TELEMETRY_DISABLED: 1
+      - run: |
+          rm -rf ziwei-doushu
+          mkdir -p ziwei-doushu
+          cp -a site/out/. ziwei-doushu/
+          touch .nojekyll ziwei-doushu/.nojekyll
+      - run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add .nojekyll ziwei-doushu
+          if git diff --cached --quiet; then
+            echo "No site changes to publish"
+            exit 0
+          fi
+          git commit -m "Publish ziwei-doushu static site [skip ci]"
+          git push
